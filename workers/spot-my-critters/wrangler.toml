@@ -24,6 +24,10 @@ TIMEZONE = "America/Los_Angeles"
 SCORE_THRESHOLD = "2.0"
 DIGEST_DAYS = "7"
 UPCOMING_MAX_DAYS = "100"
+# Last.fm signals (your top artists, tracked friends). Off because Last.fm refuses
+# read calls unless the API key's owner has Last.fm Pro. Set to "true" and deploy to
+# turn them back on. Usernames and tracked friends stay stored while it's off.
+LASTFM_ENABLED = "false"
 # OAuth callback (must match what's set in the Spotify app dashboard).
 SPOTIFY_REDIRECT_URI = "https://spot-my-critters.sparkyfen.workers.dev/oauth/spotify/callback"
 # Secret used to gate /debug/digest. Override via `wrangler secret put DEBUG_KEY` if you prefer.
