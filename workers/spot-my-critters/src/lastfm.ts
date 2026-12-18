@@ -3,6 +3,17 @@ import { cached } from "./cache";
 
 const LASTFM_ROOT = "https://ws.audioscrobbler.com/2.0/";
 
+/**
+ * Last.fm refuses every read method (error 33, "Pro Required") unless the account
+ * that owns the API key has Last.fm Pro. This switch lets the Worker run without
+ * those calls, and without the "signals unavailable" warning they cause, until the
+ * key works. Set LASTFM_ENABLED = "true" in wrangler.toml and deploy to turn the
+ * signals back on. Stored usernames and tracked friends are kept either way.
+ */
+export function lastfmEnabled(env: Env): boolean {
+  return env.LASTFM_ENABLED === "true";
+}
+
 const TTL_TOP_ARTISTS = 6 * 3600; // 6h
 const TTL_FRIENDS = 24 * 3600; // 24h
 const TTL_RECENT = 30 * 60; // 30m

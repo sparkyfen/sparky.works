@@ -7,6 +7,7 @@ import {
 import {
   getRecentArtistsSince,
   getUserTopArtists,
+  lastfmEnabled,
 } from "./lastfm";
 import { buildSignals, rankEvents, type ScoredEvent } from "./ranking";
 import { getEventsInWindow, type TMEvent } from "./ticketmaster";
@@ -49,7 +50,7 @@ async function safe<T>(
   }
 }
 
-async function gatherSignalsForUser(env: Env, user: User) {
+export async function gatherSignalsForUser(env: Env, user: User) {
   const degraded = new Set<string>();
   const hasSpotify = !!(await getSpotifyRefreshToken(env, user.tgUserId));
   const [topShort, topMedium, followed] = hasSpotify
@@ -60,11 +61,12 @@ async function gatherSignalsForUser(env: Env, user: User) {
       ])
     : [[] as Artist[], [] as Artist[], [] as Artist[]];
 
-  const lastfmMine = user.lastfmUsername
+  const useLastfm = lastfmEnabled(env);
+  const lastfmMine = useLastfm && user.lastfmUsername
     ? await safe("lastfm:mine", () => getUserTopArtists(env, user.lastfmUsername!, 50), [] as string[], degraded)
     : [];
 
-  const friends = await listTrackedLastfmUsers(env, user.tgUserId);
+  const friends = useLastfm ? await listTrackedLastfmUsers(env, user.tgUserId) : [];
   const since = Math.floor(Date.now() / 1000) - 14 * 86400;
   const friendTopByUser: Record<string, string[]> = {};
   const friendRecentByUser: Record<string, string[]> = {};

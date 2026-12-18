@@ -10,7 +10,7 @@ import {
   setUserRadius,
   untrackLastfmUser,
 } from "./storage";
-import { getFriends } from "./lastfm";
+import { getFriends, lastfmEnabled } from "./lastfm";
 import { reverseGeocode } from "./geocode";
 import { icsPayload, sign } from "./sign";
 
@@ -228,11 +228,17 @@ async function editFriendsKeyboard(
   });
 }
 
-async function renderFriendsKeyboard(
+export const LASTFM_OFF_NOTICE =
+  "Last.fm is turned off for now, so there's no friend list to pick from. Your tracked friends are saved and count again when it's back on.";
+
+export async function renderFriendsKeyboard(
   env: Env,
   tgUserId: number,
   page = 0
 ): Promise<{ text: string; markup: unknown }> {
+  if (!lastfmEnabled(env)) {
+    return { text: LASTFM_OFF_NOTICE, markup: { inline_keyboard: [] } };
+  }
   const user = await getUser(env, tgUserId);
   if (!user?.lastfmUsername) {
     return {

@@ -25,7 +25,7 @@ Each event in the digest gets 📅 (Google Calendar) and 🍎 (Apple Calendar `.
 |---|---|---|
 | Telegram Bot | [@BotFather](https://t.me/BotFather) | Bot token |
 | Spotify | https://developer.spotify.com/dashboard — reuse one app per developer (Spotify caps each developer at one Client ID). Add `https://<your-domain>/oauth/spotify/callback` to Redirect URIs. | Client ID, Client Secret |
-| Last.fm | https://www.last.fm/api/account/create | API key |
+| Last.fm (only when `LASTFM_ENABLED` is `"true"`) | https://www.last.fm/api/account/create. The account that owns the key needs Last.fm Pro for the read methods this Worker calls. | API key |
 | Ticketmaster | https://developer-acct.ticketmaster.com/user/register | Consumer Key |
 | SeatGeek (optional, for prices) | https://seatgeek.com/account/develop | Client ID |
 
@@ -141,6 +141,19 @@ Lines worth knowing:
   "fetched but scored too low"
 - `signal source degraded: <source>` — a Spotify/Last.fm call failed, so scores are
   suppressed and events may be missing. The digest carries a matching warning.
+
+## Turn Last.fm on or off
+
+`LASTFM_ENABLED` in `wrangler.toml` controls every Last.fm signal: your own top
+artists and your tracked friends' top and recent artists. It ships as `"false"`,
+because Last.fm refuses read calls (error 33, "Pro Required") unless the account
+that owns the API key has Last.fm Pro.
+
+While it's off, the Worker makes no Last.fm requests, digests score on Spotify alone,
+and `/friends` replies that Last.fm is turned off. `/lastfm`, `/track`, `/untrack`,
+and `/tracked` still work, and what they store is used again when Last.fm is back on.
+
+To turn Last.fm back on, set `LASTFM_ENABLED = "true"` and run `npx wrangler deploy`.
 
 ## Tuning
 

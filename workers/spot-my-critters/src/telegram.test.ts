@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest";
-import { renderDigest, USAGE_TRACK, USAGE_UNTRACK } from "./telegram";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import {
+  LASTFM_OFF_NOTICE,
+  renderDigest,
+  renderFriendsKeyboard,
+  USAGE_TRACK,
+  USAGE_UNTRACK,
+} from "./telegram";
 import type { Env } from "./env";
 import type { ScoredEvent } from "./ranking";
 
@@ -137,5 +143,51 @@ describe("usage messages survive parse_mode HTML", () => {
 
   it("would have caught the original unescaped string", () => {
     expect(unsupportedTags("Usage: /untrack <lastfm_username>")).toEqual(["lastfm_username"]);
+  });
+});
+
+// With Last.fm turned off, /friends must not reach Last.fm: its friend list call is
+// one of the methods the API refuses, so the command would fail instead of replying.
+describe("friends keyboard with Last.fm turned off", () => {
+  const dbWithLastfmUser = {
+    prepare: () => ({
+      bind: () => ({
+        first: async () => ({ tg_user_id: 42, lastfm_username: "my-lastfm" }),
+        all: async () => ({ results: [] }),
+      }),
+    }),
+  };
+  const kv = { get: async () => null, put: async () => {} };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("explains that Last.fm is off without calling Last.fm", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (input: string) => {
+      urls.push(String(input));
+      return new Response("{}", { status: 500 });
+    });
+    const offEnv = { ...env, LASTFM_ENABLED: "false", DB: dbWithLastfmUser, TOKENS: kv } as unknown as Env;
+
+    const out = await renderFriendsKeyboard(offEnv, 42);
+
+    expect(urls).toEqual([]);
+    expect(out.text).toBe(LASTFM_OFF_NOTICE);
+    expect(out.markup).toEqual({ inline_keyboard: [] });
+    expect(unsupportedTags(out.text)).toEqual([]);
+  });
+
+  it("lists Last.fm friends again once it is turned back on", async () => {
+    vi.stubGlobal("fetch", async () =>
+      new Response(JSON.stringify({ friends: { user: [{ name: "friend-a" }] } }), { status: 200 })
+    );
+    const onEnv = { ...env, LASTFM_ENABLED: "true", DB: dbWithLastfmUser, TOKENS: kv } as unknown as Env;
+
+    const out = await renderFriendsKeyboard(onEnv, 42);
+
+    expect(out.text).toContain("Last.fm friends");
+    expect(JSON.stringify(out.markup)).toContain("friend-a");
   });
 });

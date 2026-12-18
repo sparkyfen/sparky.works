@@ -9,6 +9,8 @@ export interface Env {
   DIGEST_DAYS: string;
   UPCOMING_MAX_DAYS: string;
   SPOTIFY_REDIRECT_URI: string;
+  /** "true" turns the Last.fm signals on. Anything else, or unset, leaves them off. */
+  LASTFM_ENABLED?: string;
 
   // Secrets
   TELEGRAM_BOT_TOKEN: string;
